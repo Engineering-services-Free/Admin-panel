@@ -9,6 +9,9 @@ import {
   PanelsTopLeft,
   MessageSquare,
   FileDown,
+  BriefcasePlusIcon,
+  UsersRound,
+  UserGroup,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -31,7 +34,7 @@ const navigationItems = [
   {
     title: "Clients",
     href: "/clients",
-    icon: Users,
+    icon: UserGroup,
   },
   {
     title: "Blogs",
@@ -62,6 +65,16 @@ const navigationItems = [
     title: "Documents",
     href: "/documents",
     icon: FileDown,
+  },
+  {
+    title: "Career post",
+    href: "/career-posts",
+    icon: BriefcasePlusIcon,
+  },
+  {
+    title: "Applicants",
+    href: "/applicants",
+    icon: UsersRound,
   },
 ];
 

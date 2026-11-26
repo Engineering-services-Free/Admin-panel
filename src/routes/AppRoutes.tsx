@@ -25,6 +25,7 @@ import { DocumentsPage } from "@/pages/documents/Documentspage";
 import { DocumentFormPage } from "@/pages/documents/Documentformpage";
 import { BlogsPage } from "@/pages/blogs/BlogsPage";
 import { BlogFormPage } from "@/pages/blogs/BlogFormPage";
+import { Careers } from "@/pages/career-posts/Careers";
 
 // function PlaceholderPage({ title }: { title: string }) {
 //   return (
@@ -100,6 +101,9 @@ export function AppRoutes() {
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/create" element={<DocumentFormPage />} />
           <Route path="/documents/:id/edit" element={<DocumentFormPage />} />
+
+          {/* Careers */}
+          <Route path="/career-posts" element={<Careers />} />
         </Route>
       </Route>
 

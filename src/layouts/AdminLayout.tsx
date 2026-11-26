@@ -58,7 +58,7 @@ export function AdminLayout() {
         <main className="min-h-0 flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6">
             <Outlet />
-          </div> 
+          </div>
         </main>
       </div>
     </div>
