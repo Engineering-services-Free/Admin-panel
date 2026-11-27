@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 
 import { CareerPostForm } from "../career-posts/components/CareerPostForm";
-
 import {
   useCareerPost,
   useCreateCareerPost,
