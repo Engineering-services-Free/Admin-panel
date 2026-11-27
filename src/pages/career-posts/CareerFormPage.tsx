@@ -3,10 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 
-import {
-  CareerPostForm,
-  toFormValues,
-} from "../career-posts/components/CareerPostForm";
+import { CareerPostForm } from "../career-posts/components/CareerPostForm";
 
 import {
   useCareerPost,

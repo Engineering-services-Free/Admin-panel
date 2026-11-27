@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   BriefcaseBusiness,
   FolderKanban,
-  Users,
   FileText,
   UserRound,
   Info,
