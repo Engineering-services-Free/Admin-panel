@@ -26,6 +26,9 @@ import { DocumentFormPage } from "@/pages/documents/Documentformpage";
 import { BlogsPage } from "@/pages/blogs/BlogsPage";
 import { BlogFormPage } from "@/pages/blogs/BlogFormPage";
 import { Careers } from "@/pages/career-posts/Careers";
+import { Careerdetails } from "@/pages/career-posts/Careerdetails";
+import { CareerFormPage } from "@/pages/career-posts/CareerFormPage";
+import { Careercategory } from "@/pages/career-posts/Careercategory";
 
 // function PlaceholderPage({ title }: { title: string }) {
 //   return (
@@ -104,6 +107,13 @@ export function AppRoutes() {
 
           {/* Careers */}
           <Route path="/career-posts" element={<Careers />} />
+          <Route path="/career-posts/:id" element={<Careerdetails />} />
+          <Route path="/career-posts/create" element={<CareerFormPage />} />
+          <Route path="/career-posts/:id/edit" element={<CareerFormPage />} />
+          <Route
+            path="/career-posts/career-category"
+            element={<Careercategory />}
+          />
         </Route>
       </Route>
 

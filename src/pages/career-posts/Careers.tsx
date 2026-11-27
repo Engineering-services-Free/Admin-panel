@@ -10,6 +10,7 @@ import type { CareerPost, CareerPostQuery } from "@/typings/careerpost.typings";
 
 import { CareerPostFilters } from "./components/CareerPostFilters";
 import { CareerPostTable } from "./components/CareerPostTable";
+import { useNavigate } from "react-router-dom";
 
 const defaultFilters: CareerPostQuery = {
   page: 1,
@@ -19,9 +20,8 @@ const defaultFilters: CareerPostQuery = {
 };
 
 export const Careers = () => {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<CareerPostQuery>(defaultFilters);
-  const [editingPost, setEditingPost] = useState<CareerPost | null>(null);
-
   const careerPostsQuery = useCareerPosts(filters);
 
   const careerCategoriesQuery = useCareerCategories({
@@ -54,7 +54,18 @@ export const Careers = () => {
   };
 
   const handleEdit = (post: CareerPost) => {
-    setEditingPost(post);
+    navigate(`/career-posts/${post.id}/edit`);
+  };
+
+  const handleView = (post: CareerPost) => {
+    navigate(`/career-posts/${post.id}`);
+  };
+
+  const handleCreatePost = () => {
+    navigate("/career-posts/create");
+  };
+  const handleCreateCategory = () => {
+    navigate("/career-posts/career-category");
   };
 
   return (
@@ -64,8 +75,14 @@ export const Careers = () => {
         description="Manage career posts and categories."
         actions={
           <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-            <Button type="button">Create Career Post</Button>
-            <Button type="button" variant="outline">
+            <Button type="button" onClick={handleCreatePost}>
+              Create Career Post
+            </Button>
+            <Button
+              onClick={handleCreateCategory}
+              type="button"
+              variant="outline"
+            >
               Create Career Category
             </Button>
           </div>
@@ -88,28 +105,8 @@ export const Careers = () => {
           isError={careerPostsQuery.isError}
           onPageChange={handlePageChange}
           onEdit={handleEdit}
+          onView={handleView}
         />
-
-        {editingPost ? (
-          <div className="rounded-lg border bg-muted/50 p-4">
-            <p className="text-sm text-muted-foreground">
-              Editing:{" "}
-              <strong className="font-medium text-foreground">
-                {editingPost.jobTitle}
-              </strong>
-            </p>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="mt-2"
-              onClick={() => setEditingPost(null)}
-            >
-              Close
-            </Button>
-          </div>
-        ) : null}
       </div>
     </div>
   );

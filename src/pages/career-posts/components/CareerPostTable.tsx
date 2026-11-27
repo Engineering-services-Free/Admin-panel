@@ -8,7 +8,7 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
+  Eye, 
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -30,16 +30,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -54,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DeleteConfirmDialog } from "@/components/common/DeleteConfirmDialog";
 
 interface CareerPostTableProps {
   posts: CareerPost[];
@@ -63,6 +54,7 @@ interface CareerPostTableProps {
   isError: boolean;
   onPageChange: (page: number) => void;
   onEdit: (post: CareerPost) => void;
+  onView: (post: CareerPost) => void;
 }
 
 const statusOptions: CareerPostStatus[] = ["draft", "published", "closed"];
@@ -96,6 +88,7 @@ export const CareerPostTable = ({
   isError,
   onPageChange,
   onEdit,
+  onView,
 }: CareerPostTableProps) => {
   const updateCareerPost = useUpdateCareerPost();
   const deleteCareerPost = useDeleteCareerPost();
@@ -224,6 +217,16 @@ export const CareerPostTable = ({
 
           return (
             <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={`View ${post.jobTitle}`}
+                title="View career post"
+                onClick={() => onView(post)}
+              >
+                <Eye className="size-4" />
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -376,40 +379,16 @@ export const CareerPostTable = ({
         </div>
       ) : null}
 
-      <AlertDialog
+      <DeleteConfirmDialog
         open={postToDelete !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteCareerPost.isPending) setPostToDelete(null);
+          if (!open) setPostToDelete(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete career post?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete "{postToDelete?.jobTitle}". This
-              action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteCareerPost.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleteCareerPost.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                confirmDelete();
-              }}
-              variant="destructive"
-            >
-              {deleteCareerPost.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Delete career post?"
+        itemName={postToDelete?.jobTitle}
+        isDeleting={deleteCareerPost.isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };
