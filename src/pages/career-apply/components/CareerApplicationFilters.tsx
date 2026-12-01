@@ -47,10 +47,13 @@ export const CareerApplicationFilters = ({
     });
   };
 
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value: string | null) => {
     onFilterChange({
       ...filters,
-      status: value === ALL_STATUSES ? undefined : (value as CareerApplyStatus),
+      status:
+        value === ALL_STATUSES
+          ? undefined
+          : statusOptions.find((status) => status === value),
     });
   };
 
