@@ -69,6 +69,7 @@ export function useCreateCareerPost() {
     mutationFn: (input: CreateCareerPostInput) => createCareerPost(input),
 
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({
         queryKey: careerPostKeys.all,
       });
@@ -88,6 +89,7 @@ export function useUpdateCareerPost() {
       updateCareerPost(id, input),
 
     onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({
         queryKey: careerPostKeys.all,
       });
@@ -114,6 +116,7 @@ export function useDeleteCareerPost() {
     mutationFn: (id: string) => deleteCareerPost(id),
 
     onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({
         queryKey: careerPostKeys.all,
       });

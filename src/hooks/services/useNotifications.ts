@@ -24,7 +24,10 @@ export function useMarkNotificationRead() {
   return useMutation({
     mutationFn: markNotificationRead,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]),
   });
 }
 
@@ -59,7 +62,10 @@ export function useClearNotification() {
       }
     },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]),
   });
 }
 
@@ -88,6 +94,9 @@ export function useClearAllNotifications() {
       }
     },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]),
   });
 }

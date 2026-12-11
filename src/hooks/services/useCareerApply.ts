@@ -55,6 +55,7 @@ export function useUpdateCareerApply() {
     }) => updateCareerApply(id, input),
 
     onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({
         queryKey: careerApplyKeys.all,
       });
@@ -73,6 +74,7 @@ export function useDeleteCareerApply() {
     mutationFn: (id: string) => deleteCareerApply(id),
 
     onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({
         queryKey: careerApplyKeys.all,
       });
