@@ -1,4 +1,12 @@
-import { Bell, Menu, Moon, Sun } from "lucide-react";
+import {
+  Bell,
+  BriefcaseBusiness,
+  Menu,
+  Moon,
+  Sun,
+  Trash2,
+} from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/auth/AuthProvider";
@@ -13,6 +21,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  useClearAllNotifications,
+  useClearNotification,
+  useMarkNotificationRead,
+  useNotifications,
+} from "@/hooks/services/useNotifications";
+import { notifyError } from "@/lib/notify";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -22,6 +44,44 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsQuery = useNotifications();
+  const markReadMutation = useMarkNotificationRead();
+  const clearNotificationMutation = useClearNotification();
+  const clearAllNotificationsMutation = useClearAllNotifications();
+  const notifications = notificationsQuery.data?.data ?? [];
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
+
+  const handleNotificationClick = async (
+    notificationId: string,
+    readAt: string | null,
+  ) => {
+    try {
+      if (!readAt) {
+        await markReadMutation.mutateAsync(notificationId);
+      }
+      setNotificationsOpen(false);
+      navigate("/applicants");
+    } catch (error) {
+      notifyError(error, "Could not mark the notification as read.");
+    }
+  };
+
+  const handleClearNotification = async (notificationId: string) => {
+    try {
+      await clearNotificationMutation.mutateAsync(notificationId);
+    } catch (error) {
+      notifyError(error, "Could not clear the notification.");
+    }
+  };
+
+  const handleClearAllNotifications = async () => {
+    try {
+      await clearAllNotificationsMutation.mutateAsync();
+    } catch (error) {
+      notifyError(error, "Could not clear notifications.");
+    }
+  };
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-background px-4 sm:px-6">
@@ -45,9 +105,142 @@ export function Header({ onMenuClick }: HeaderProps) {
       {/* Right side */}
       <div className="flex items-center gap-2">
         {/* Notifications */}
-        <Button variant="ghost" size="icon" aria-label="Notifications">
-          <Bell className="size-4" />
-        </Button>
+        <Sheet
+          open={notificationsOpen}
+          onOpenChange={(open) => {
+            setNotificationsOpen(open);
+            if (open) void notificationsQuery.refetch();
+          }}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={
+              unreadCount
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications"
+            }
+            onClick={() => setNotificationsOpen(true)}
+            className="relative"
+          >
+            <Bell className="size-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
+          </Button>
+          <SheetContent side="right" className="w-full sm:max-w-md">
+            <SheetHeader>
+              <SheetTitle>Notifications</SheetTitle>
+              <SheetDescription>
+                Recent career application activity.
+              </SheetDescription>
+              {notifications.length > 0 && (
+                <div className="flex justify-end pt-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={clearAllNotificationsMutation.isPending}
+                    onClick={() => void handleClearAllNotifications()}
+                  >
+                    <Trash2 className="size-4" />
+                    Clear all
+                  </Button>
+                </div>
+              )}
+            </SheetHeader>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+              {notificationsQuery.isLoading ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  Loading notifications...
+                </p>
+              ) : notificationsQuery.isError ? (
+                <div className="space-y-3 py-8 text-center">
+                  <p className="text-sm text-destructive">
+                    Could not load notifications.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void notificationsQuery.refetch()}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              ) : notifications.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  You’re all caught up.
+                </p>
+              ) : (
+                <ul className="divide-y">
+                  {notifications.map((notification) => (
+                    <li
+                      key={notification.id}
+                      className="flex items-start gap-1"
+                    >
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 items-start gap-3 py-4 text-left hover:bg-muted/60 disabled:opacity-60"
+                        disabled={
+                          markReadMutation.isPending ||
+                          clearNotificationMutation.isPending ||
+                          clearAllNotificationsMutation.isPending
+                        }
+                        onClick={() =>
+                          void handleNotificationClick(
+                            notification.id,
+                            notification.readAt,
+                          )
+                        }
+                      >
+                        <span className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary">
+                          <BriefcaseBusiness className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate text-sm font-medium">
+                              New application: {notification.jobTitle}
+                            </span>
+                            {!notification.readAt && (
+                              <span
+                                aria-label="Unread"
+                                className="size-2 shrink-0 rounded-full bg-primary"
+                              />
+                            )}
+                          </span>
+                          <span className="mt-1 block text-sm text-muted-foreground">
+                            {notification.applicantName}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {new Date(notification.createdAt).toLocaleString()}
+                          </span>
+                        </span>
+                      </button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Clear notification for ${notification.applicantName}`}
+                        title="Clear notification"
+                        disabled={
+                          clearNotificationMutation.isPending ||
+                          clearAllNotificationsMutation.isPending
+                        }
+                        onClick={() =>
+                          void handleClearNotification(notification.id)
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </SheetContent>
+        </Sheet>
 
         {/* Theme toggle */}
         <Button
