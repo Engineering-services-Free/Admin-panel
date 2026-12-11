@@ -8,16 +8,21 @@ import { Header } from "./Header";
 
 export function AdminLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
   const closeMobileSidebar = () => {
     setMobileSidebarOpen(false);
+  };
+
+  const openAdminPanel = () => {
+    setAdminPanelOpen(true);
   };
 
   return (
     <div className="flex h-screen overflow-hidden bg-muted/20">
       {/* Sidebar */}
       <aside className="hidden h-screen shrink-0 lg:flex">
-        <Sidebar />
+        <Sidebar onOpenAdminPanel={openAdminPanel} />
       </aside>
 
       {/* Mobile Sidebar */}
@@ -42,7 +47,10 @@ export function AdminLayout() {
               </Button>
             </div>
 
-            <Sidebar onNavigate={closeMobileSidebar} />
+            <Sidebar
+              onNavigate={closeMobileSidebar}
+              onOpenAdminPanel={openAdminPanel}
+            />
           </div>
         </div>
       )}
@@ -51,7 +59,11 @@ export function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Fixed Header */}
         <div className="shrink-0">
-          <Header onMenuClick={() => setMobileSidebarOpen(true)} />
+          <Header
+            onMenuClick={() => setMobileSidebarOpen(true)}
+            adminPanelOpen={adminPanelOpen}
+            onAdminPanelOpenChange={setAdminPanelOpen}
+          />
         </div>
         {/* Only this area scrolls */}
         <main className="min-h-0 flex-1 overflow-y-auto">

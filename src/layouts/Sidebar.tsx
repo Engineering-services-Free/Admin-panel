@@ -11,8 +11,13 @@ import {
   BriefcasePlusIcon,
   UsersRound,
   UserGroup,
+  Download,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
+
+import { Button } from "@/components/ui/button";
+import { usePwa } from "@/pwa/PwaContext";
+import { notifyError } from "@/lib/notify";
 
 const navigationItems = [
   {
@@ -79,9 +84,31 @@ const navigationItems = [
 
 interface SidebarProps {
   onNavigate?: () => void;
+  onOpenAdminPanel?: () => void;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
+export function Sidebar({ onNavigate, onOpenAdminPanel }: SidebarProps) {
+  const { isInstalled, canInstall, installApp } = usePwa();
+
+  const handleInstall = async () => {
+    if (!canInstall) {
+      onOpenAdminPanel?.();
+      onNavigate?.();
+      return;
+    }
+
+    onNavigate?.();
+    try {
+      const installed = await installApp();
+      if (!installed) {
+        onOpenAdminPanel?.();
+        onNavigate?.();
+      }
+    } catch (error) {
+      notifyError(error, "Could not start the app installation.");
+    }
+  };
+
   return (
     <aside className="flex h-full w-64 flex-col bg-background">
       <div className="flex h-16 shrink-0 items-center border-b px-6">
@@ -112,6 +139,19 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           );
         })}
       </nav>
+      {!isInstalled && (
+        <div className="shrink-0 border-t p-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => void handleInstall()}
+          >
+            <Download className="size-4" />
+            Install App
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

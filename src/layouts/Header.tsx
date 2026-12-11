@@ -6,7 +6,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/auth/AuthProvider";
@@ -36,24 +36,36 @@ import {
   useNotifications,
 } from "@/hooks/services/useNotifications";
 import { notifyError } from "@/lib/notify";
-import { PwaControls } from "@/pwa/PwaControls";
+import { PwaInfoSection } from "@/pwa/PwaControls";
 
 interface HeaderProps {
   onMenuClick: () => void;
+  adminPanelOpen: boolean;
+  onAdminPanelOpenChange: (open: boolean) => void;
 }
 
-export function Header({ onMenuClick }: HeaderProps) {
+export function Header({
+  onMenuClick,
+  adminPanelOpen,
+  onAdminPanelOpenChange,
+}: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pushNotifications = usePushNotifications();
   const navigate = useNavigate();
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsQuery = useNotifications();
+  const refetchNotifications = notificationsQuery.refetch;
   const markReadMutation = useMarkNotificationRead();
   const clearNotificationMutation = useClearNotification();
   const clearAllNotificationsMutation = useClearAllNotifications();
   const notifications = notificationsQuery.data?.data ?? [];
   const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
+
+  useEffect(() => {
+    if (adminPanelOpen) {
+      void refetchNotifications();
+    }
+  }, [adminPanelOpen, refetchNotifications]);
 
   const handleNotificationClick = async (
     notificationId: string,
@@ -63,7 +75,7 @@ export function Header({ onMenuClick }: HeaderProps) {
       if (!readAt) {
         await markReadMutation.mutateAsync(notificationId);
       }
-      setNotificationsOpen(false);
+      onAdminPanelOpenChange(false);
       navigate("/applicants");
     } catch (error) {
       notifyError(error, "Could not mark the notification as read.");
@@ -120,22 +132,9 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
-        <PwaControls
-          pushStatus={pushNotifications.status}
-          pushBusy={pushNotifications.isBusy}
-          pushSupported={pushNotifications.supported}
-          pushError={pushNotifications.statusError}
-          onEnablePush={pushNotifications.enablePushNotifications}
-          onDisablePush={pushNotifications.disablePushNotifications}
-        />
-
-        {/* Notifications */}
         <Sheet
-          open={notificationsOpen}
-          onOpenChange={(open) => {
-            setNotificationsOpen(open);
-            if (open) void notificationsQuery.refetch();
-          }}
+          open={adminPanelOpen}
+          onOpenChange={onAdminPanelOpenChange}
         >
           <Button
             variant="ghost"
@@ -145,7 +144,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                 ? `Notifications, ${unreadCount} unread`
                 : "Notifications"
             }
-            onClick={() => setNotificationsOpen(true)}
+            onClick={() => onAdminPanelOpenChange(true)}
             className="relative"
           >
             <Bell className="size-4" />
@@ -159,110 +158,133 @@ export function Header({ onMenuClick }: HeaderProps) {
             <SheetHeader>
               <SheetTitle>Notifications</SheetTitle>
               <SheetDescription>
-                Recent career application activity.
+                Recent career application activity and Admin app settings.
               </SheetDescription>
-              {notifications.length > 0 && (
-                <div className="flex justify-end pt-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={clearAllNotificationsMutation.isPending}
-                    onClick={() => void handleClearAllNotifications()}
-                  >
-                    <Trash2 className="size-4" />
-                    Clear all
-                  </Button>
-                </div>
-              )}
             </SheetHeader>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              {notificationsQuery.isLoading ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">
-                  Loading notifications...
-                </p>
-              ) : notificationsQuery.isError ? (
-                <div className="space-y-3 py-8 text-center">
-                  <p className="text-sm text-destructive">
-                    Could not load notifications.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void notificationsQuery.refetch()}
+              <section aria-labelledby="admin-notifications-heading">
+                <div className="flex items-center justify-between gap-2">
+                  <h3
+                    id="admin-notifications-heading"
+                    className="font-semibold"
                   >
-                    Try again
-                  </Button>
-                </div>
-              ) : notifications.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">
-                  You’re all caught up.
-                </p>
-              ) : (
-                <ul className="divide-y">
-                  {notifications.map((notification) => (
-                    <li
-                      key={notification.id}
-                      className="flex items-start gap-1"
+                    Notifications
+                  </h3>
+                  {notifications.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={clearAllNotificationsMutation.isPending}
+                      onClick={() => void handleClearAllNotifications()}
                     >
-                      <button
-                        type="button"
-                        className="flex min-w-0 flex-1 items-start gap-3 py-4 text-left hover:bg-muted/60 disabled:opacity-60"
-                        disabled={
-                          markReadMutation.isPending ||
-                          clearNotificationMutation.isPending ||
-                          clearAllNotificationsMutation.isPending
-                        }
-                        onClick={() =>
-                          void handleNotificationClick(
-                            notification.id,
-                            notification.readAt,
-                          )
-                        }
+                      <Trash2 className="size-4" />
+                      Clear all
+                    </Button>
+                  )}
+                </div>
+
+                {notificationsQuery.isLoading ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    Loading notifications...
+                  </p>
+                ) : notificationsQuery.isError ? (
+                  <div className="space-y-3 py-8 text-center">
+                    <p className="text-sm text-destructive">
+                      Could not load notifications.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void notificationsQuery.refetch()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    You’re all caught up.
+                  </p>
+                ) : (
+                  <ul className="divide-y">
+                    {notifications.map((notification) => (
+                      <li
+                        key={notification.id}
+                        className="flex items-start gap-1"
                       >
-                        <span className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary">
-                          <BriefcaseBusiness className="size-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-sm font-medium">
-                              New application: {notification.jobTitle}
+                        <button
+                          type="button"
+                          className="flex min-w-0 flex-1 items-start gap-3 py-4 text-left hover:bg-muted/60 disabled:opacity-60"
+                          disabled={
+                            markReadMutation.isPending ||
+                            clearNotificationMutation.isPending ||
+                            clearAllNotificationsMutation.isPending
+                          }
+                          onClick={() =>
+                            void handleNotificationClick(
+                              notification.id,
+                              notification.readAt,
+                            )
+                          }
+                        >
+                          <span className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary">
+                            <BriefcaseBusiness className="size-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-medium">
+                                New application: {notification.jobTitle}
+                              </span>
+                              {!notification.readAt && (
+                                <span
+                                  aria-label="Unread"
+                                  className="size-2 shrink-0 rounded-full bg-primary"
+                                />
+                              )}
                             </span>
-                            {!notification.readAt && (
-                              <span
-                                aria-label="Unread"
-                                className="size-2 shrink-0 rounded-full bg-primary"
-                              />
-                            )}
+                            <span className="mt-1 block text-sm text-muted-foreground">
+                              {notification.applicantName}
+                            </span>
+                            <span className="mt-1 block text-xs text-muted-foreground">
+                              {new Date(notification.createdAt).toLocaleString()}
+                            </span>
                           </span>
-                          <span className="mt-1 block text-sm text-muted-foreground">
-                            {notification.applicantName}
-                          </span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            {new Date(notification.createdAt).toLocaleString()}
-                          </span>
-                        </span>
-                      </button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Clear notification for ${notification.applicantName}`}
-                        title="Clear notification"
-                        disabled={
-                          clearNotificationMutation.isPending ||
-                          clearAllNotificationsMutation.isPending
-                        }
-                        onClick={() =>
-                          void handleClearNotification(notification.id)
-                        }
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                        </button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Clear notification for ${notification.applicantName}`}
+                          title="Clear notification"
+                          disabled={
+                            clearNotificationMutation.isPending ||
+                            clearAllNotificationsMutation.isPending
+                          }
+                          onClick={() =>
+                            void handleClearNotification(notification.id)
+                          }
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section
+                aria-labelledby="admin-app-heading"
+                className="mt-6 border-t pt-5"
+              >
+                <PwaInfoSection
+                  pushStatus={pushNotifications.status}
+                  pushBusy={pushNotifications.isBusy}
+                  pushSupported={pushNotifications.supported}
+                  pushError={pushNotifications.statusError}
+                  onEnablePush={pushNotifications.enablePushNotifications}
+                  onDisablePush={pushNotifications.disablePushNotifications}
+                />
+              </section>
             </div>
           </SheetContent>
         </Sheet>
