@@ -23,16 +23,41 @@ function isPushSupported(): boolean {
   );
 }
 
-function decodeApplicationServerKey(value: string): ArrayBuffer {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+function decodeApplicationServerKey(value: string): Uint8Array<ArrayBuffer> {
+  const encoded = value.trim();
+  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(encoded)) {
+    throw new Error("The server returned an invalid VAPID public key.");
+  }
+
+  const unpadded = encoded.replace(/=+$/, "");
+  if (unpadded.length % 4 === 1) {
+    throw new Error("The server returned an invalid VAPID public key.");
+  }
+
+  const normalized = unpadded.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
   const decoded = window.atob(padded);
-  const key = new ArrayBuffer(decoded.length);
-  const bytes = new Uint8Array(key);
+  const bytes = new Uint8Array(new ArrayBuffer(decoded.length));
   for (let index = 0; index < decoded.length; index += 1) {
     bytes[index] = decoded.charCodeAt(index);
   }
-  return key;
+
+  const canonical = window
+    .btoa(decoded)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  if (
+    canonical !== unpadded ||
+    bytes.length !== 65 ||
+    bytes[0] !== 4
+  ) {
+    throw new Error(
+      "The server returned a VAPID key that is not an uncompressed P-256 public key.",
+    );
+  }
+
+  return bytes;
 }
 
 function toSubscriptionPayload(
