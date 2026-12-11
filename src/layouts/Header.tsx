@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/auth/AuthProvider";
+import { usePushNotifications } from "@/hooks/services/usePushNotifications";
 import { useTheme } from "@/providers/ThemeProvider";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -35,6 +36,7 @@ import {
   useNotifications,
 } from "@/hooks/services/useNotifications";
 import { notifyError } from "@/lib/notify";
+import { PwaControls } from "@/pwa/PwaControls";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -43,6 +45,7 @@ interface HeaderProps {
 export function Header({ onMenuClick }: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const pushNotifications = usePushNotifications();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsQuery = useNotifications();
@@ -83,6 +86,19 @@ export function Header({ onMenuClick }: HeaderProps) {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await pushNotifications.disablePushNotifications();
+    } catch (error) {
+      notifyError(
+        error,
+        "Push alerts could not be removed from this device. Logging out anyway.",
+      );
+    }
+
+    logout();
+  };
+
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-background px-4 sm:px-6">
       {/* Left side */}
@@ -104,6 +120,15 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
+        <PwaControls
+          pushStatus={pushNotifications.status}
+          pushBusy={pushNotifications.isBusy}
+          pushSupported={pushNotifications.supported}
+          pushError={pushNotifications.statusError}
+          onEnablePush={pushNotifications.enablePushNotifications}
+          onDisablePush={pushNotifications.disablePushNotifications}
+        />
+
         {/* Notifications */}
         <Sheet
           open={notificationsOpen}
@@ -286,7 +311,10 @@ export function Header({ onMenuClick }: HeaderProps) {
               Change Password
             </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={logout} className="cursor-pointer">
+            <DropdownMenuItem
+              onClick={() => void handleLogout()}
+              className="cursor-pointer"
+            >
               Logout
             </DropdownMenuItem>
           </DropdownMenuContent>

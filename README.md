@@ -1,75 +1,31 @@
-# React + TypeScript + Vite
+# Muthammal Engineering Admin Panel
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The Admin Panel is a React, TypeScript, and Vite application configured as an installable Progressive Web App (PWA). It is deployed at the domain root; the manifest scope is `/` and the installed app starts at `/dashboard`.
 
-Currently, two official plugins are available:
+## Local development and production build
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The production build generates `dist/manifest.webmanifest` and `dist/sw.js`. Deploy the complete `dist/` directory, including the icons, manifest, and service worker. Serve the Admin Panel over HTTPS in production; browsers only enable service workers and Web Push in secure contexts (localhost is allowed for development).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Installation, offline use, and updates
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Use the install control in the Admin Panel header when the browser offers native installation. If it does not, the control opens browser-specific instructions. On iOS, open the site in Safari and use **Share → Add to Home Screen**. Web Push on iOS is available only in supported iOS versions and installed web apps.
 
-```
+The service worker precaches the application shell and static assets only. It does not cache API responses or private administrator data; dashboard data and all server mutations require a connection. A banner indicates when the device is offline. When an update is available, choose **Update app** in the header to activate it and reload safely.
+
+## Web Push deployment
+
+Push alerts are opt-in per administrator/device and currently cover new career applications. Permission is requested only after the administrator chooses **Enable push notifications**. Notifications contain no applicant details and open the Applicants page. Push delivery requires HTTPS and these backend environment variables:
+
+- `WEB_PUSH_VAPID_PUBLIC_KEY`
+- `WEB_PUSH_VAPID_PRIVATE_KEY`
+- `WEB_PUSH_VAPID_SUBJECT` (a `mailto:` address or an HTTPS contact URL)
+
+Generate a VAPID key pair with `npx web-push generate-vapid-keys`, then configure the public and private keys and a contact subject in the API deployment environment. Keep the private key server-side; never add it to frontend environment variables or commit it. The public key endpoint and subscription management routes require admin authentication. Without VAPID configuration, in-app notifications continue to work, but push subscription setup is unavailable.
+
+Service-worker and manifest changes are delivered with the next frontend deployment. The app prompts users to apply a detected service-worker update; no reinstall is required.

@@ -53,7 +53,6 @@ export function AdminLayout() {
         <div className="shrink-0">
           <Header onMenuClick={() => setMobileSidebarOpen(true)} />
         </div>
-
         {/* Only this area scrolls */}
         <main className="min-h-0 flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6">

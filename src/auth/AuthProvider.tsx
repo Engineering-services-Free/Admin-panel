@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { login as loginApi } from "@/api/auth.api";
 import {
@@ -34,6 +35,7 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -46,6 +48,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const session = readStoredAuthSession();
 
       if (!session) {
+        queryClient.clear();
         const hadStoredSession =
           localStorage.getItem("accessToken") !== null ||
           localStorage.getItem("user") !== null;
@@ -97,7 +100,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         synchronizeWhenVisible,
       );
     };
-  }, []);
+  }, [queryClient]);
 
   const login = async (input: LoginInput) => {
     const response = await loginApi(input);
@@ -107,6 +110,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error("The server returned an invalid or expired access token.");
     }
 
+    queryClient.clear();
     localStorage.setItem("accessToken", response.data.accessToken);
     localStorage.setItem("user", JSON.stringify(response.data.user));
     setUser(response.data.user);
@@ -115,6 +119,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = () => {
     clearAuthSession();
+    queryClient.clear();
     setUser(null);
   };
 
