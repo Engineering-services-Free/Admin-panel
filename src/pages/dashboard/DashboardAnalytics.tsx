@@ -12,10 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import type {
-  DashboardActivityTrend,
-  DashboardData,
-} from "@/typings/dashboard.typings";
+import type { DashboardData } from "@/typings/dashboard.typings";
 
 const chartColors = [
   "var(--chart-1)",
@@ -26,20 +23,6 @@ const chartColors = [
   "oklch(0.62 0.13 200)",
   "oklch(0.62 0.15 260)",
   "oklch(0.64 0.16 330)",
-];
-
-const trendSeries: Array<{
-  key: keyof Omit<DashboardActivityTrend, "bucket" | "label">;
-  name: string;
-}> = [
-  { key: "services", name: "Services" },
-  { key: "projects", name: "Projects" },
-  { key: "clients", name: "Clients" },
-  { key: "blogs", name: "Blogs" },
-  { key: "documents", name: "Documents" },
-  { key: "careerPosts", name: "Career posts" },
-  { key: "applications", name: "Applications" },
-  { key: "sitePages", name: "Site pages" },
 ];
 
 function getStatusCount(
@@ -95,9 +78,6 @@ export function DashboardAnalytics({
     },
   ];
 
-  const hasTrendActivity = data.activityTrends.some((point) =>
-    trendSeries.some(({ key }) => point[key] > 0),
-  );
   const tooltipStyle = {
     backgroundColor: "var(--popover)",
     borderColor: "var(--border)",
